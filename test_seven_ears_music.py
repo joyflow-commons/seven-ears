@@ -16,9 +16,6 @@ from seven_ears_music import (
     analyze_file,
     analyze_signal,
     format_music_card,
-    frame_features,
-    spectral_color,
-    stft_mag,
 )
 
 SR = ANALYSIS_SR
@@ -186,29 +183,6 @@ class FileRoundTripTests(unittest.TestCase):
             result = analyze_file(path)
             self.assertEqual(result['file'], 'click.wav')
             self.assertTrue(result['pulse']['tempo']['supported'])
-
-
-class StreamingTests(unittest.TestCase):
-    """The blockwise pass must not care where the block boundaries fall."""
-
-    def test_block_size_does_not_change_features(self):
-        x = np.concatenate([sine(220, 2.0), click_track(120, 2.0)])
-        small = frame_features(x, SR, block_frames=7)
-        whole = frame_features(x, SR, block_frames=len(x))
-        np.testing.assert_allclose(small['flux'], whole['flux'], rtol=1e-5, atol=1e-5)
-        for group, rows in whole['groups'].items():
-            np.testing.assert_allclose(small['groups'][group], rows, rtol=1e-5, atol=1e-6)
-        np.testing.assert_allclose(small['centroid'], whole['centroid'], rtol=1e-6)
-
-    def test_color_matches_spectrogram_path(self):
-        x = sine(1000, 4.0)
-        mags, freqs, _ = stft_mag(x, SR)
-        by_frames = spectral_color(frame_features(x, SR))
-        power = mags ** 2
-        keep = power.sum(axis=1) > power.sum(axis=1).max() * 1e-4
-        centroid = (power[keep] * freqs).sum(axis=1) / (power[keep].sum(axis=1) + 1e-12)
-        self.assertAlmostEqual(by_frames['centroid_median_hz'],
-                               round(float(np.median(centroid)), 1), places=0)
 
 
 if __name__ == '__main__':

@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 import numpy as np
-from seven_ears_music import analyze_signal, frame_features, load_audio, spectral_color
+from seven_ears_music import analyze_signal, load_audio, spectral_color, stft_mag
 
 
 class ListenError(ValueError):
@@ -86,7 +86,8 @@ def passage(x, sr, start):
     for offset in range(0, len(x), 5 * sr):
         part = x[offset:offset + 5 * sr]
         rms = float(np.sqrt(np.mean(part * part)))
-        color = spectral_color(frame_features(part, sr))
+        mags, freqs, _ = stft_mag(part, sr)
+        color = spectral_color(mags, freqs)
         motion.append({'start_s': round(start + offset / sr, 4),
                        'end_s': round(start + (offset + len(part)) / sr, 4),
                        'rms_dbfs': round(20 * math.log10(max(rms, 1e-9)), 1),
